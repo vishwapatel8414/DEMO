@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodSaver - Hostel Food Management</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #f0f4f8;
+            color: #333;
+        }
+        header {
+            background-color: #2e7d32;
+            color: white;
+            text-align: center;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            max-width: 1200px;
+            margin: 20px auto;
+            gap: 20px;
+            padding: 0 20px;
+        }
+        .section-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            flex: 1;
+            min-width: 300px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        h2 {
+            color: #2e7d32;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            width: 100%;
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #388e3c;
+        }
+        .food-item {
+            border: 1px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            background-color: #fafafa;
+        }
+        .food-item h3 {
+            margin-bottom: 10px;
+            color: #d32f2f;
+        }
+        .food-item p {
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: white;
+            margin-bottom: 10px;
+        }
+        .veg { background-color: #4caf50; }
+        .non-veg { background-color: #f44336; }
+        .claimed { opacity: 0.6; pointer-events: none; }
+        .claimed-btn { background-color: #9e9e9e !important; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🍲 FoodSaver</h1>
+        <p>Connecting Extra Food from Hostels to Those Who Need It</p>
+    </header>
+
+    <div class="container">
+        <!-- DONATE FOOD SECTION -->
+        <div class="section-card">
+            <h2>Donate Extra Food</h2>
+            <form id="donationForm">
+                <div class="form-group">
+                    <label>Food Item (e.g., Rice & Dal, Roti)</label>
+                    <input type="text" id="foodName" required placeholder="What is the food?">
+                </div>
+                <div class="form-group">
+                    <label>Quantity (Serves how many people?)</label>
+                    <input type="number" id="quantity" required placeholder="e.g., 20">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="foodType">
+                        <option value="Veg">Vegetarian</option>
+                        <option value="Non-Veg">Non-Vegetarian</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Pickup Location (Hostel Name)</label>
+                    <input type="text" id="location" required placeholder="e.g., Boys Hostel Block A">
+                </div>
+                <div class="form-group">
+                    <label>Best Before (Time)</label>
+                    <input type="time" id="expiry" required>
+                </div>
+                <button type="submit">List Food for Donation</button>
+            </form>
+        </div>
+
+        <!-- AVAILABLE FOOD SECTION -->
+        <div class="section-card">
+            <h2>Available Food for NGOs</h2>
+            <div id="foodList">
+                <!-- Javascript will inject food items here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Array to store food data
+        let foodDatabase = [];
+
+        // Function to render food items on the screen
+        function displayFood() {
+            const foodListDiv = document.getElementById('foodList');
+            foodListDiv.innerHTML = ''; // Clear previous list
+
+            if (foodDatabase.length === 0) {
+                foodListDiv.innerHTML = '<p style="color: gray;">No food available right now. Check back later!</p>';
+                return;
+            }
+
+            // Loop through data and create HTML
+            foodDatabase.forEach((item, index) => {
+                const isClaimedClass = item.claimed ? 'claimed' : '';
+                const btnText = item.claimed ? 'Already Claimed' : 'Claim Food';
+                const btnClass = item.claimed ? 'claimed-btn' : '';
+                const badgeClass = item.type === 'Veg' ? 'veg' : 'non-veg';
+
+                const foodCard = `
+                    <div class="food-item ${isClaimedClass}">
+                        <h3>${item.name}</h3>
+                        <span class="badge ${badgeClass}">${item.type}</span>
+                        <p><strong>Serves:</strong> ${item.quantity} people</p>
+                        <p><strong>Pickup Location:</strong> ${item.location}</p>
+                        <p><strong>Best Before:</strong> ${item.expiry}</p>
+                        <button class="${btnClass}" onclick="claimFood(${index})">${btnText}</button>
+                    </div>
+                `;
+                foodListDiv.innerHTML += foodCard;
+            });
+        }
+
+        // Handle form submission
+        document.getElementById('donationForm').addEventListener('submit', function(e) {
+            e.preventDefault(); // Prevent page reload
+
+            // Get values from the form
+            const newFood = {
+                name: document.getElementById('foodName').value,
+                quantity: document.getElementById('quantity').value,
+                type: document.getElementById('foodType').value,
+                location: document.getElementById('location').value,
+                expiry: document.getElementById('expiry').value,
+                claimed: false
+            };
+
+            // Add to our database and re-render
+            foodDatabase.push(newFood);
+            displayFood();
+
+            // Reset form
+            this.reset();
+            alert("Thank you! Your food has been listed for donation.");
+        });
+
+        // Handle claiming food
+        function claimFood(index) {
+            foodDatabase[index].claimed = true;
+            displayFood();
+            alert("You have successfully claimed this food! Please arrange pickup before the expiry time.");
+        }
+
+        // Initial load
+        displayFood();
+    </script>
+</body>
+</html>
